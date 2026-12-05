@@ -363,12 +363,13 @@ def test_primary_and_manual_still_collect_when_today_exists(tmp_path, monkeypatc
 def test_daily_workflow_checks_the_fallback_cron_before_collecting():
     text = Path(".github/workflows/daily.yml").read_text(encoding="utf-8")
     assert 'cron: "45 22 * * *"' in text
-    assert 'cron: "15 0 * * *"' in text
+    for cron in ('15 0 * * *', '37 3 * * *', '23 6 * * *'):
+        assert f'cron: "{cron}"' in text
+        assert f'[ "$schedule" = "{cron}" ]' in text
     assert "group: ai-demand-daily" in text
     assert "cancel-in-progress: false" in text
     assert "ref: main" in text
     assert 'github.event.schedule' in text
-    assert '"15 0 * * *"' in text
     assert "--fallback" in text
     assert "fonts-nanum" in text
     assert "upload-artifact" in text
