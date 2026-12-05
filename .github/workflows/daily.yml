@@ -4,10 +4,15 @@ on:
   schedule:
     # 07:45 KST. Korea does not observe daylight saving, so 22:45 UTC is always 07:45 KST.
     - cron: "45 22 * * *"
-    # 09:15 KST fallback when GitHub starts the 07:45 cron late. This trigger
-    # checks data/history.csv from the fresh main checkout and skips when
-    # today's KST row is already there.
+    # Daytime fallbacks when GitHub skips or delays the 07:45 cron. Each of
+    # these checks data/history.csv from the fresh main checkout and skips
+    # when today's KST row is already there.
+    # 09:15 KST
     - cron: "15 0 * * *"
+    # 12:37 KST
+    - cron: "37 3 * * *"
+    # 15:23 KST
+    - cron: "23 6 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
@@ -58,8 +63,9 @@ jobs:
           else
             set --
           fi
-          # Only the 09:15 KST cron may skip. The 07:45 cron and manual runs always collect.
-          if [ "${{ github.event.schedule }}" = "15 0 * * *" ]; then
+          # Fallback crons may skip. The 07:45 cron and manual runs always collect.
+          schedule="${{ github.event.schedule }}"
+          if [ "$schedule" = "15 0 * * *" ] || [ "$schedule" = "37 3 * * *" ] || [ "$schedule" = "23 6 * * *" ]; then
             set -- "$@" --fallback
           fi
           python -m ai_demand "$@"
