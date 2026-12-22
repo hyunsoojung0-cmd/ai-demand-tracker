@@ -154,8 +154,9 @@ def test_neutral_present_signals_stay_stable():
         }
     )
     scored = score_view(view, [2, 2, 2, 2])
-    assert [part.value for part in scored.signals] == [0, 0]
+    assert [part.value for part in scored.signals] == [0]
     assert "spot" not in {part.name for part in scored.signals}
+    assert "pjm" not in {part.name for part in scored.signals}
     assert scored.verdict == "Stable"
 
 

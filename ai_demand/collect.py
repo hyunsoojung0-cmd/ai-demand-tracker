@@ -6,6 +6,7 @@ PNGs, and does not write the CSV or call Telegram. Missing ``BOT_TOKEN`` or
 ``CHAT_ID`` skips the send and still writes the CSV when this is not a dry run.
 Chart failures are logged and do not change that outcome. vLLM and Hugging Face
 are stored in the CSV and left out of the message, the score, and the charts.
+PJM is not fetched and stays blank in the CSV.
 """
 
 import argparse
@@ -257,7 +258,7 @@ def collect(path: Path = DEFAULT_CSV, dry_run: bool = False, today: date | None 
     vast, vast_exc = _capture("vast", fetch_vast)
     avail, avail_exc = _capture("vast_avail", fetch_vast_availability)
     pypi, pypi_exc = _capture("vllm", fetch_pypi)
-    pjm, pjm_exc = _capture("pjm", fetch_pjm)
+    pjm, pjm_exc = None, None
     openrouter, or_exc = _capture("openrouter", fetch_openrouter)
     price_catalog, price_exc = _capture("openrouter_price", fetch_price_catalog)
     huggingface, hf_exc = _capture("hf", fetch_huggingface)

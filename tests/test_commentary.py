@@ -85,13 +85,13 @@ def test_full_commentary_names_the_push_moves_and_trends():
     view = _view()
     score = _score(
         ("vast_price", -1),
-        ("pjm", 1),
+        ("or_spend", 1),
         ("openrouter", 1),
         verdict="Stable",
     )
     text = "\n".join(build_commentary(view, score, merge_history(rows, []), notes="vast: dod vs backfill"))
     assert "3개 지표 중 강세 2 · 중립 0 · 약세 1" in text
-    assert "강세: OpenRouter 토큰 7일 평균 상회, PJM 야간부하 7일 평균 상회" in text
+    assert "강세: OpenRouter 토큰 7일 평균 상회, OpenRouter 추정 지출 7일 평균 상회" in text
     assert "약세: Vast 중간가 하락" in text
     assert "백필 일별값과 비교" in text
     assert "하루 변동이 큼" in text
@@ -99,11 +99,11 @@ def test_full_commentary_names_the_push_moves_and_trends():
     assert "30일 전 대비" in text
     assert "90일 전 대비" in text
     assert "vLLM" not in text
-    assert "PJM 야간 7일평균" in text
+    assert "PJM" not in text
     assert "Vast H100 중간가 7일평균" in text
     assert "Spot" not in text
     assert "수요 우위 국면" in text
-    assert "난방 수요" in text
+    assert "난방 수요" not in text
     assert len(text.splitlines()) <= 10
 
 

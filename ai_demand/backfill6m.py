@@ -35,7 +35,7 @@ log = logging.getLogger(__name__)
 KST = ZoneInfo("Asia/Seoul")
 UTC = ZoneInfo("UTC")
 
-DEFAULT_START = date(2026, 5, 15)
+DEFAULT_START = date(2025, 12, 22)
 BACKFILL_6M_CSV = Path("data/backfill_6m.csv")
 NOTES = "backfill6m"
 OPENROUTER_MAX_WINDOW_DAYS = 366
@@ -175,12 +175,6 @@ def _load_sources(start: date, end: date, today_utc: date):
             log.info(_coverage(f"vast {key} median", list(vast_daily.get(key, {}))))
     except Exception as exc:
         log.warning("vast history unavailable: %s", _reason(exc))
-    try:
-        points = fetch_pjm_history(start, end)
-        nights, _incomplete = classify_overnight(points)
-        log.info(_coverage("pjm overnight", list(nights)))
-    except Exception as exc:
-        log.warning("pjm history unavailable: %s", _reason(exc))
     try:
         openrouter_days = fetch_openrouter_days(start, end, today_utc)
         log.info(_coverage("openrouter", list(openrouter_days)))

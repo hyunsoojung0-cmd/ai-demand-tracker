@@ -24,14 +24,12 @@ _PUSH = {
     ("vast_price", -1): "Vast 중간가 하락",
     ("vast_avail", 1): "Vast 대여 가능 대수 감소",
     ("vast_avail", -1): "Vast 대여 가능 대수 증가",
-    ("pjm", 1): "PJM 야간부하 7일 평균 상회",
-    ("pjm", -1): "PJM 야간부하 7일 평균 하회",
     ("openrouter", 1): "OpenRouter 토큰 7일 평균 상회",
     ("openrouter", -1): "OpenRouter 토큰 7일 평균 하회",
     ("or_spend", 1): "OpenRouter 추정 지출 7일 평균 상회",
     ("or_spend", -1): "OpenRouter 추정 지출 7일 평균 하회",
 }
-_PHRASE_ORDER = ("openrouter", "vast_price", "vast_avail", "pjm", "or_spend")
+_PHRASE_ORDER = ("openrouter", "vast_price", "vast_avail", "or_spend")
 _AVAIL_COLUMNS = ("vast_h100_avail", "vast_h200_avail", "vast_b200_avail")
 
 
@@ -224,7 +222,6 @@ def _moves(view: DayView, history: dict[date, dict[str, str]], notes: str) -> li
             pct_change(view.vast_avail.get(key), view.vast_avail_prev.get(key)),
             "",
         )
-    _add_move(found, "PJM", pct_change(view.pjm_mw, view.pjm_prev), "")
     or_note = ""
     or_change = pct_change(view.or_total, view.or_previous)
     if or_change is not None and abs(or_change) >= OR_DAY_SWING:
@@ -265,7 +262,6 @@ def _trend_lines(view: DayView, history: dict[date, dict[str, str]]) -> list[str
         return []
     specs = (
         ("OpenRouter 토큰", "or_total_tokens", _tokens),
-        ("PJM 야간", "pjm_overnight_mw", _megawatts),
         ("Vast H100 중간가", "vast_h100_median", _price),
     )
     body = []
@@ -369,16 +365,13 @@ def _interpretation(view: DayView, score: Score, history: dict[date, dict[str, s
     signals = _signal_map(score)
     try:
         today = date.fromisoformat(view.date_kst)
-        month = today.month
     except ValueError:
         today = None
-        month = None
-    or_trend = h100_trend = h200_trend = pjm_trend = None
+    or_trend = h100_trend = h200_trend = None
     if today is not None:
         or_trend = _change_against(_numeric_series(history, "or_total_tokens"), today, 30)
         h100_trend = _change_against(_numeric_series(history, "vast_h100_median"), today, 30)
         h200_trend = _change_against(_numeric_series(history, "vast_h200_median"), today, 30)
-        pjm_trend = _change_against(_numeric_series(history, "pjm_overnight_mw"), today, 30)
     usage = _sign(signals.get("openrouter"), or_trend)
     # A live-versus-backfill price jump is labeled noisy above, so the prose
     # follows the 30-day median trend instead of that day-over-day score.
@@ -398,8 +391,6 @@ def _interpretation(view: DayView, score: Score, history: dict[date, dict[str, s
             sentences.append("사용량과 임대가격이 함께 내려 수요가 약해진 국면입니다.")
         else:
             sentences.append("사용량은 줄고 임대가격은 올라 공급이 빠듯한 모습입니다.")
-    if _sign(signals.get("pjm"), pjm_trend) == 1 and month in WINTER_MONTHS:
-        sentences.append("PJM 야간부하 상승에는 11–2월 난방 수요가 섞여 있을 수 있습니다.")
     if not sentences:
         sentences.append("뚜렷한 수급 신호가 없어 추이를 더 지켜봅니다.")
     return "💡 해설: " + " ".join(sentences[:2])
