@@ -122,3 +122,16 @@ def test_gaps_stay_empty_and_a_filled_daily_cell_wins():
     assert prices == [2.0, None, 4.0]
     assert _trailing_ma([1.0, 1.0, None, 1.0, 1.0, 1.0, 1.0], 3)[3] is None
     assert _trailing_ma([1.0, 1.0, 1.0], 3)[-1] == 1
+
+
+def test_data_bounds_trims_leading_blanks_and_subtitle_shows_actual_range():
+    from ai_demand.charts import _data_bounds, _format_subtitle
+
+    end = date(2026, 12, 22)
+    dates = [end - timedelta(days=364 - i) for i in range(365)]
+    short_values = [None] * 335 + [10.0 + i for i in range(30)]
+    start, stop = _data_bounds([(dates, short_values, "series", "#000", "-")])
+    assert start == dates[335]
+    assert stop == end
+    assert "2026-11-23 ~ 2026-12-22 (최대 1년)" in _format_subtitle("달러 · 최근 1년", start, stop)
+    assert "최근 1년 (2025-12-23 ~ 2026-12-22)" in _format_subtitle("조 토큰 · 최근 1년", dates[0], end)
