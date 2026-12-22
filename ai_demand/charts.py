@@ -1,8 +1,9 @@
-"""Dashboard PNGs for the five core indicators.
+"""Dashboard PNGs for the active indicators over the last year.
 
-The album follows the Telegram text: OpenRouter, Vast price, Vast
-availability, AWS Spot, and PJM. Availability and Spot are omitted until two
-days exist. vLLM and Hugging Face stay in the CSV and are not drawn.
+The album follows the Telegram text: OpenRouter tokens, Vast price, Vast
+availability, OpenRouter weighted price, and OpenRouter estimated spend.
+Availability, price, and spend are omitted until two days exist. vLLM,
+Hugging Face, AWS Spot, and PJM are not drawn.
 
 A missing Korean font switches titles and subtitles to English. Gaps stay
 gaps. ``publish_charts`` logs failures and does not raise, so a bad chart
@@ -23,7 +24,7 @@ from ai_demand.model import DayView
 
 log = logging.getLogger(__name__)
 
-CHART_DAYS = 90
+CHART_DAYS = 365
 MIN_SERIES_DAYS = 2
 CHART_DIR_ENV = "CHART_DIR"
 
@@ -149,7 +150,6 @@ def render_charts(
         _openrouter_chart,
         _vast_price_chart,
         _availability_chart,
-        _pjm_chart,
         _or_price_chart,
         _spend_chart,
     )
@@ -357,32 +357,32 @@ def _pjm_chart(merged, dest, end, days, korean) -> ChartFile | None:
 def _copy(korean: bool, kind: str) -> tuple[str, str]:
     table = {
         "openrouter": (
-            ("OpenRouter 일일 토큰", "조 토큰 (T) · 최근 90일"),
-            ("OpenRouter daily tokens", "trillion tokens (T) · last 90 days"),
+            ("OpenRouter 일일 토큰", "조 토큰 (T) · 최근 1년"),
+            ("OpenRouter daily tokens", "trillion tokens (T) · last 1 year"),
         ),
         "or_price": (
-            ("OpenRouter 가중 가격", "USD/1M 토큰 · 입력 3 : 출력 1 · 최근 90일"),
-            ("OpenRouter weighted price", "USD per 1M tokens · 3:1 prompt:completion · last 90 days"),
+            ("OpenRouter 가중 가격", "USD/1M 토큰 · 입력 3 : 출력 1 · 최근 1년"),
+            ("OpenRouter weighted price", "USD per 1M tokens · 3:1 prompt:completion · last 1 year"),
         ),
         "spend": (
-            ("OpenRouter 추정 지출", "달러 · 그날 토큰 × 가중 가격 / 1,000,000 · 최근 90일"),
-            ("OpenRouter estimated spend", "USD · same-day tokens x weighted price / 1,000,000 · last 90 days"),
+            ("OpenRouter 추정 지출", "달러 · 그날 토큰 × 가중 가격 / 1,000,000 · 최근 1년"),
+            ("OpenRouter estimated spend", "USD · same-day tokens x weighted price / 1,000,000 · last 1 year"),
         ),
         "vast_price": (
-            ("Vast.ai 중간 가격", "달러/시간 · 최근 90일 · 백필 일일 중간값에서 실시간 중간값으로 이어짐"),
-            ("Vast.ai median price", "USD per hour · last 90 days · backfill daily median, then live median"),
+            ("Vast.ai 중간 가격", "달러/시간 · 최근 1년 · 백필 일일 중간값에서 실시간 중간값으로 이어짐"),
+            ("Vast.ai median price", "USD per hour · last 1 year · backfill daily median, then live median"),
         ),
         "vast_avail": (
-            ("Vast.ai 대여 가능 머신", "대수 · 최근 90일 · 키 없는 공개 검색"),
-            ("Vast.ai rentable machines", "machines · last 90 days · public search, no key"),
+            ("Vast.ai 대여 가능 머신", "대수 · 최근 1년 · 키 없는 공개 검색"),
+            ("Vast.ai rentable machines", "machines · last 1 year · public search, no key"),
         ),
         "spot": (
-            ("AWS Spot 중단률", "1–5단계 · 최근 90일"),
-            ("AWS Spot interruption stage", "stages 1-5 · last 90 days"),
+            ("AWS Spot 중단률", "1–5단계 · 최근 1년"),
+            ("AWS Spot interruption stage", "stages 1-5 · last 1 year"),
         ),
         "pjm": (
-            ("PJM 야간 기저부하", "MW · 미동부 00:00–05:00 · 최근 90일"),
-            ("PJM overnight baseload", "MW · US Eastern 00:00-05:00 · last 90 days"),
+            ("PJM 야간 기저부하", "MW · 미동부 00:00–05:00 · 최근 1년"),
+            ("PJM overnight baseload", "MW · US Eastern 00:00-05:00 · last 1 year"),
         ),
     }
     korean_copy, english_copy = table[kind]
@@ -470,8 +470,13 @@ def _draw(
     ax.spines["left"].set_color(_GRID)
     ax.spines["bottom"].set_color(_GRID)
     ax.tick_params(colors=_MUTED, labelsize=9)
-    ax.xaxis.set_major_locator(mdates.MonthLocator())
-    ax.xaxis.set_major_formatter(mdates.DateFormatter("%m/%d"))
+    span_days = (series[0][0][-1] - series[0][0][0]).days
+    if span_days >= 180:
+        ax.xaxis.set_major_locator(mdates.MonthLocator(interval=2))
+        ax.xaxis.set_major_formatter(mdates.DateFormatter("%Y-%m"))
+    else:
+        ax.xaxis.set_major_locator(mdates.MonthLocator())
+        ax.xaxis.set_major_formatter(mdates.DateFormatter("%m/%d"))
     legend = ax.legend(frameon=False, fontsize=9, loc="upper left")
     for text in legend.get_texts():
         text.set_color("#374151")

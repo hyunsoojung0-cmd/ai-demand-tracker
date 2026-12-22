@@ -1,6 +1,6 @@
 from datetime import date, timedelta
 
-from ai_demand.charts import _trailing_ma, aligned_values, render_charts
+from ai_demand.charts import CHART_DAYS, _trailing_ma, aligned_values, render_charts
 from ai_demand.commentary import merge_history
 
 
@@ -16,6 +16,7 @@ def _rows(start: date, count: int, **columns: list) -> list[dict[str, str]]:
 
 
 def test_dashboard_charts_are_pngs_and_short_series_are_skipped(tmp_path):
+    assert CHART_DAYS == 365
     start = date(2026, 11, 1)
     count = 10
     rows = _rows(
@@ -36,21 +37,21 @@ def test_dashboard_charts_are_pngs_and_short_series_are_skipped(tmp_path):
         vast_b200_avail=[None] * 8 + [4, 4],
     )
     end = start + timedelta(days=count - 1)
-    made = render_charts(merge_history(rows, []), tmp_path, end, days=30, korean=False)
+    made = render_charts(merge_history(rows, []), tmp_path, end, korean=False)
     assert [item.path.name for item in made] == [
         "openrouter.png",
         "vast_price.png",
         "vast_avail.png",
-        "pjm.png",
     ]
     assert "spot.png" not in {item.path.name for item in made}
+    assert "pjm.png" not in {item.path.name for item in made}
     for item in made:
         data = item.path.read_bytes()
         assert data.startswith(b"\x89PNG\r\n\x1a\n")
         assert len(data) > 3000
 
 
-def test_availability_chart_waits_for_two_days_and_spot_is_not_drawn(tmp_path):
+def test_availability_chart_waits_for_two_days_and_spot_and_pjm_are_not_drawn(tmp_path):
     day = date(2026, 11, 16)
     rows = [
         {
@@ -63,8 +64,9 @@ def test_availability_chart_waits_for_two_days_and_spot_is_not_drawn(tmp_path):
         }
     ]
     names = {item.path.name for item in render_charts(merge_history(rows, []), tmp_path, day, days=10, korean=False)}
-    assert names == {"openrouter.png", "vast_price.png", "pjm.png"}
+    assert names == {"openrouter.png", "vast_price.png"}
     assert "spot.png" not in names
+    assert "pjm.png" not in names
 
 
 def test_weighted_price_chart_waits_for_two_days(tmp_path):

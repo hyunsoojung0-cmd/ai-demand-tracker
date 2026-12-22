@@ -120,7 +120,8 @@ def test_collect_replaces_today_and_keeps_the_backfill_row(tmp_path, monkeypatch
     assert "H100 13대" in message
     assert "vLLM" not in message
     assert "Hugging Face" not in message
-    assert "데이터 없음 (EIA_API_KEY 없음)" in message
+    assert "PJM" not in message
+    assert "EIA_API_KEY" not in message
     assert "종합: Stable" in message
     assert "Data: Vast.ai" in message
     assert message.strip().endswith("Source: OpenRouter (CC BY 4.0)")
@@ -141,7 +142,7 @@ def test_collect_replaces_today_and_keeps_the_backfill_row(tmp_path, monkeypatch
     assert today["pjm_overnight_mw"] == ""
     assert today["overall"] == "Stable"
     assert today["notes"] == (
-        "vast: dod vs backfill; pjm: EIA_API_KEY missing; "
+        "vast: dod vs backfill; "
         "openrouter: OPENROUTER_API_KEY missing; openrouter_price: request failed; hf: request failed"
     )
     assert today["or_total_tokens"] == ""
@@ -230,7 +231,7 @@ def test_all_sources_failing_exits_nonzero(tmp_path, monkeypatch, capsys):
     assert row["spot_use1_p5"] == ""
     assert row["notes"] == (
         "spot: request failed; vast: request failed; vast_avail: request failed; "
-        "vllm: request failed; pjm: request failed; openrouter: request failed; "
+        "vllm: request failed; openrouter: request failed; "
         "openrouter_price: request failed; hf: request failed"
     )
     assert "데이터 없음 (요청 실패)" in capsys.readouterr().out

@@ -1,6 +1,6 @@
 # AI 인프라 수요 일일 트래커
 
-매일 아침 지표를 모아 `data/history.csv`에 한 줄을 추가합니다. 텔레그램에는 핵심 여섯 지표의 숫자와 해설을 보내고, 이어서 같은 지표의 차트를 앨범으로 보냅니다. vLLM, Hugging Face, AWS Spot 중단률은 시트용으로 CSV에만 남고 메시지와 차트에는 넣지 않습니다. Spot은 종합 점수에도 넣지 않습니다. 시트 반영은 이 저장소가 하지 않습니다. 다른 작업이 아침마다 CSV의 최신 행을 구글 시트에 복사합니다.
+매일 아침 지표를 모아 `data/history.csv`에 한 줄을 추가합니다. 텔레그램에는 핵심 다섯 지표(OpenRouter 토큰·가중 가격·추정 지출, Vast.ai 중간 가격·대여 가능 대수)의 숫자와 해설을 보내고, 이어서 같은 지표의 최근 1년 차트를 앨범으로 보냅니다. vLLM, Hugging Face, AWS Spot 중단률은 시트용으로 CSV에만 남고 메시지와 차트에는 넣지 않습니다. PJM은 수집하지 않으며 CSV 칸을 비워 두고 메시지·차트·종합 점수에서 제외했습니다. Spot과 OpenRouter 가중 가격도 종합 점수에는 넣지 않습니다. 시트 반영은 이 저장소가 하지 않습니다. 다른 작업이 아침마다 CSV의 최신 행을 구글 시트에 복사합니다.
 
 시트: https://docs.google.com/spreadsheets/d/1YV2uuLIqz7WhhuznL0yOGSBVkljz0M46WCt2vk7Wj5A/edit
 
@@ -146,30 +146,28 @@ or_est_spend_usd = 그날 total_tokens × or_weighted_price / 1,000,000
 
 ## 차트
 
-텍스트를 보낸 뒤 핵심 지표를 PNG 앨범으로 보냅니다. 최근 90일이고, 빈 날은 선을 끊습니다. `data/history.csv`와 `data/backfill_6m.csv`를 날짜로 합치며, 일일 파일의 값이 있으면 그 값을 씁니다.
+텍스트를 보낸 뒤 핵심 지표를 PNG 앨범으로 보냅니다. 최근 1년(365일)이고, 빈 날은 선을 끊습니다. `data/history.csv`와 `data/backfill_6m.csv`를 날짜로 합치며, 일일 파일의 값이 있으면 그 값을 씁니다.
 
 1. OpenRouter 일일 토큰과 7일 평균. 단위는 조(T)입니다.
 2. Vast.ai H100·H200·B200 중간 가격. 백필 일일 중간값에서 실시간 중간값으로 이어집니다.
 3. Vast.ai 대여 가능 머신. 관측이 2일 이상일 때만 그립니다.
-4. PJM 야간 기저부하와 7밤 평균.
-5. OpenRouter 가중 가격($/1M 토큰)과 7일 평균. 관측이 2일 이상일 때만 그립니다.
-6. OpenRouter 추정 지출(달러)과 7일 평균. 관측이 2일 이상일 때만 그립니다. AWS Spot 차트는 만들지 않습니다.
+4. OpenRouter 가중 가격($/1M 토큰)과 7일 평균. 관측이 2일 이상일 때만 그립니다.
+5. OpenRouter 추정 지출(달러)과 7일 평균. 관측이 2일 이상일 때만 그립니다. AWS Spot과 PJM 차트는 만들지 않습니다.
 
 각 선의 오른쪽 끝에 최신 값을 적습니다. 한글은 워크플로에서 `fonts-nanum`을 설치해 쓰고, 글꼴이 없으면 영어 라벨로 그립니다. 차트를 만들거나 보내는 데 실패해도 텍스트 메시지는 그대로 둡니다. 드라이런은 `charts/*.png`를 아티팩트 `daily-charts`로 올리고 텔레그램으로는 보내지 않습니다. 09:15, 12:37, 15:23 보조 실행이 이미 수집된 날을 건너뛰면 차트도 만들지 않습니다.
 
 ## 종합 판정
 
-점수는 다섯 지표입니다. OpenRouter 가중 가격과 AWS Spot은 점수에 넣지 않습니다. 추정 지출이 Spot 자리를 대신합니다. 데이터가 있는 신호만 더합니다. 결측 신호는 합계에 포함하지 않습니다. vLLM과 Hugging Face는 수집만 하고 점수에 넣지 않습니다.
+점수는 네 지표입니다. OpenRouter 가중 가격, AWS Spot, PJM은 점수에 넣지 않습니다. 데이터가 있는 신호만 더합니다. 결측 신호는 합계에 포함하지 않습니다. vLLM과 Hugging Face는 수집만 하고 점수에 넣지 않습니다.
 
 | 신호 | +1 | -1 |
 | --- | --- | --- |
 | OpenRouter 전체 토큰 대 7일 평균 | > +5% | < −5% |
 | Vast 중간가. H100·H200 전일 대비의 평균. B200은 제외 | > +3% | < −3% |
 | Vast 대여 가능 대수 합의 전일 대비 | 감소가 5%를 넘음 | 증가가 5%를 넘음 |
-| PJM 야간 평균 대 7밤 평균 | > +1% | < −1% |
 | OpenRouter 추정 지출 대 7일 평균 | > +5% | < −5% |
 
-대여 가능 대수는 H100·H200·B200을 더합니다. 어제와 오늘이 둘 다 있는 GPU만 합에 넣습니다. 대수가 줄면 공급이 빠듯한 쪽으로 +1, 늘면 −1입니다. 첫날처럼 전일 값이 없으면 이 신호는 빼니다. B200 가격은 메시지와 CSV에만 나오고 가격 점수에는 넣지 않습니다. 경계값(정확히 +3%, +5%, +1%)은 0점입니다.
+대여 가능 대수는 H100·H200·B200을 더합니다. 어제와 오늘이 둘 다 있는 GPU만 합에 넣습니다. 대수가 줄면 공급이 빠듯한 쪽으로 +1, 늘면 −1입니다. 첫날처럼 전일 값이 없으면 이 신호는 빼니다. B200 가격은 메시지와 CSV에만 나오고 가격 점수에는 넣지 않습니다. 경계값(정확히 +3%, +5%)은 0점입니다.
 
 합이 2 이상이면 `Strong`, -2 이하면 `Softening`, 그 외에는 `Stable`입니다. 추정 지출의 7일 평균이 생기기 전에는 그 신호를 빼니다.
 
@@ -193,22 +191,22 @@ python -m ai_demand --backfill
 
 백필은 그 날짜만 다시 쓰고 텔레그램을 보내지 않습니다. 일별 이력은 공개 피드에만 있으므로 피드가 실패하면 백필도 실패합니다.
 
-## 6개월 백필
+## 1년 백필
 
-Actions의 **6개월 백필** 워크플로는 수동 실행만 됩니다. `data/history.csv`는 바꾸지 않고 `data/backfill_6m.csv`만 `main`에 커밋합니다. 헤더는 일일 CSV와 같고, 모든 행의 notes는 `backfill6m`입니다. 시작일 기본값은 `2026-05-15`이고, 종료일을 비우면 어제(KST)입니다. 시크릿은 `EIA_API_KEY`와 `OPENROUTER_API_KEY`를 그대로 씁니다.
+Actions의 **1년 백필** 워크플로는 수동 실행만 됩니다. `data/history.csv`는 바꾸지 않고 `data/backfill_6m.csv`만 `main`에 커밋합니다. 헤더는 일일 CSV와 같고, 모든 행의 notes는 `backfill6m`입니다. 시작일 기본값은 `2025-12-22`이고, 종료일을 비우면 어제(KST)입니다. 시크릿은 `OPENROUTER_API_KEY`를 그대로 씁니다.
 
 각 출처가 실제로 주는 과거만 채웁니다. 없는 값은 만들지 않습니다.
 
 | 열 | 과거 데이터 |
 | --- | --- |
-| vLLM `vllm_last_day`, `vllm_7d_ma` | pypistats `/overall`의 `without_mirrors`. 2026-11-15 기준 2026-05-18부터 2026-11-14까지 181일이 빈틈없이 있습니다. 7일 평균은 그날 포함 7일이 모두 있을 때만 채웁니다 |
-| Vast `vast_*_median` | 공개 피드 `daily[]` 중간값만. 최저가는 비웁니다. 2026-11-15 기준 피드는 최근 90일(2026-08-17~2026-11-14)만 보관합니다 |
-| PJM `pjm_overnight_mw`, `pjm_overnight_7d_ma` | EIA 시간별 PJM 수요. 일일 수집과 같이 `length=240`, 내림차순, 같은 facet으로 최대 7일씩 요청합니다. 한 주가 시간 초과되어도 그 주만 건너뛰고 나머지는 남깁니다. `start`/`end`는 `YYYY-MM-DDTHH`입니다. 야간은 미동부 00:00–05:00 평균이고, 7밤 평균은 그날까지의 완전한 밤 7개입니다. 키가 없으면 비웁니다 |
+| vLLM `vllm_last_day`, `vllm_7d_ma` | pypistats `/overall`의 `without_mirrors`. 7일 평균은 그날 포함 7일이 모두 있을 때만 채웁니다 |
+| Vast `vast_*_median` | 공개 피드 `daily[]` 중간값만. 최저가는 비웁니다 |
+| PJM `pjm_overnight_mw`, `pjm_overnight_7d_ma` | 수집 중단으로 비워 둡니다 |
 | OpenRouter `or_total_tokens`, `or_top5_share`, `or_top1_model` | `rankings-daily`. 한 요청은 최대 366일이라 더 길면 나눠 요청합니다. 키가 없으면 비웁니다. UTC 기준 아직 끝나지 않은 오늘은 뺍니다 |
 | Spot, Hugging Face, Vast 가용 대수, OpenRouter 가격, `overall`, Vast 최저가 | 공개 이력이 없으므로 항상 비웁니다. 가용 대수와 토큰 가격은 일일 수집이 쌓인 뒤부터 CSV에 있습니다 |
 
 ```bash
-python -m ai_demand.backfill6m --start 2026-05-15
+python -m ai_demand.backfill6m --start 2025-12-22
 ```
 
 ## 테스트

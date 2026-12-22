@@ -1,4 +1,4 @@
-name: 6개월 백필
+name: 1년 백필
 
 on:
   workflow_dispatch:
@@ -6,7 +6,7 @@ on:
       start_date:
         description: "시작일 YYYY-MM-DD"
         required: false
-        default: "2026-05-15"
+        default: "2025-12-22"
         type: string
       end_date:
         description: "종료일 YYYY-MM-DD. 비우면 어제(KST)"

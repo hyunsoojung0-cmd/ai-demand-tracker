@@ -144,10 +144,11 @@ def vast_avail_signal(current: dict[str, int | None] | None, previous: dict[str,
 
 
 def score_view(view: DayView, previous_spots: list[int] | None = None) -> Score:
-    """Score the five verdict indicators. ``previous_spots`` is ignored.
+    """Score the four verdict indicators. ``previous_spots`` is ignored.
 
-    Spot stays on the sheet and is no longer a signal. Estimated spend
-    replaces it. The weighted token price is not a signal.
+    Spot stays on the sheet and is no longer a signal. PJM is no longer
+    collected or scored. Estimated spend replaces Spot. The weighted token
+    price is not a signal.
     """
     del previous_spots
     parts: list[Signal] = []
@@ -157,9 +158,6 @@ def score_view(view: DayView, previous_spots: list[int] | None = None) -> Score:
     avail = vast_avail_signal(view.vast_avail, view.vast_avail_prev)
     if avail is not None:
         parts.append(Signal("vast_avail", avail))
-    pjm = band_signal(view.pjm_mw, view.pjm_ma, PJM_VS_MA_UP, PJM_VS_MA_DOWN)
-    if pjm is not None:
-        parts.append(Signal("pjm", pjm))
     openrouter = band_signal(view.or_total, view.or_ma, OR_VS_MA_UP, OR_VS_MA_DOWN)
     if openrouter is not None:
         parts.append(Signal("openrouter", openrouter))
