@@ -450,7 +450,8 @@ def _draw(
             ax.scatter([last[0]], [last[1]], s=22, color=color, zorder=4)
             label = f"{name} ${last[1]:.2f}" if price_labels else f"{name} {formatter(last[1])}"
             ends.append((last[0], last[1], label, color))
-    ax.set_xlim(series[0][0][0], series[0][0][-1])
+    x_left, x_right = _data_bounds(series)
+    ax.set_xlim(x_left, x_right)
     if y_ticks:
         ax.set_yticks(list(y_ticks))
         ax.set_ylim(0.5, 5.5)
@@ -459,7 +460,7 @@ def _draw(
     _pad_ylim(ax)
     if not y_ticks and max(abs(bound) for bound in ax.get_ylim()) >= 1000:
         ax.yaxis.set_major_formatter(FuncFormatter(lambda value, _pos: f"{value:,.0f}"))
-    if marker is not None:
+    if marker is not None and x_left <= marker <= x_right:
         ax.axvline(marker, color="#D1D5DB", linewidth=1, linestyle=":")
         if marker_text:
             ax.text(marker, ax.get_ylim()[1], marker_text, color=_MUTED, fontsize=8, ha="left", va="top")
@@ -470,23 +471,54 @@ def _draw(
     ax.spines["left"].set_color(_GRID)
     ax.spines["bottom"].set_color(_GRID)
     ax.tick_params(colors=_MUTED, labelsize=9)
-    span_days = (series[0][0][-1] - series[0][0][0]).days
+    span_days = (x_right - x_left).days
     if span_days >= 180:
         ax.xaxis.set_major_locator(mdates.MonthLocator(interval=2))
         ax.xaxis.set_major_formatter(mdates.DateFormatter("%Y-%m"))
-    else:
+    elif span_days >= 60:
         ax.xaxis.set_major_locator(mdates.MonthLocator())
+        ax.xaxis.set_major_formatter(mdates.DateFormatter("%m/%d"))
+    else:
+        ax.xaxis.set_major_locator(mdates.AutoDateLocator(minticks=4, maxticks=6))
         ax.xaxis.set_major_formatter(mdates.DateFormatter("%m/%d"))
     legend = ax.legend(frameon=False, fontsize=9, loc="upper left")
     for text in legend.get_texts():
         text.set_color("#374151")
+    rendered_subtitle = _format_subtitle(subtitle, x_left, x_right)
     fig.text(0.012, 0.98, title, fontsize=16, color=_INK, ha="left", va="top")
-    fig.text(0.012, 0.915, subtitle, fontsize=10, color=_MUTED, ha="left", va="top")
+    fig.text(0.012, 0.915, rendered_subtitle, fontsize=10, color=_MUTED, ha="left", va="top")
     fig.subplots_adjust(left=0.08, right=0.70, top=0.82, bottom=0.12)
     _place_end_labels(ax, ends, blended_transform_factory(ax.transAxes, ax.transData))
     fig.savefig(path, facecolor="white")
     plt.close(fig)
     return ChartFile(path, caption)
+
+
+def _data_bounds(series: list[tuple[list[date], list[float | None], str, str, str]]) -> tuple[date, date]:
+    """Start at the earliest non-missing point in the window so short histories stay legible."""
+    x_right = series[0][0][-1]
+    earliest: date | None = None
+    for dates, values, *_rest in series:
+        for day, value in zip(dates, values):
+            if value is not None:
+                if earliest is None or day < earliest:
+                    earliest = day
+                break
+    if earliest is not None and earliest < x_right:
+        return earliest, x_right
+    return series[0][0][0], x_right
+
+
+def _format_subtitle(subtitle: str, start: date, end: date) -> str:
+    span_days = (end - start).days
+    range_text = f"{start.isoformat()} ~ {end.isoformat()}"
+    if "최근 1년" in subtitle:
+        label = f"최근 1년 ({range_text})" if span_days >= 350 else f"{range_text} (최대 1년)"
+        return subtitle.replace("최근 1년", label, 1)
+    if "last 1 year" in subtitle:
+        label = f"last 1 year ({range_text})" if span_days >= 350 else f"{range_text} (up to 1 year)"
+        return subtitle.replace("last 1 year", label, 1)
+    return subtitle
 
 
 def _last(dates: list[date], values: list[float | None]) -> tuple[date, float] | None:

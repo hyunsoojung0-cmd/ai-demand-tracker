@@ -210,6 +210,7 @@ def backfill_6m(
         nights=nights,
         openrouter_days=openrouter_days,
     )
+    rows = _preserve_existing_cells(path, rows)
     in_range = lambda days: [day for day in days if start <= day <= end]
     print(_coverage("pypi rows", in_range(list(downloads))))
     for key, _display in VAST_DISPLAY:
@@ -223,6 +224,40 @@ def backfill_6m(
         log.error("backfill csv write failed: %s", type(exc).__name__)
         return 1
     return 0
+
+
+_PRESERVED_COLUMNS = (
+    "vllm_last_day",
+    "vllm_7d_ma",
+    "vast_h100_median",
+    "vast_h200_median",
+    "vast_b200_median",
+    "or_total_tokens",
+    "or_top5_share",
+    "or_top1_model",
+)
+
+
+def _preserve_existing_cells(path: Path, rows: list[dict[str, str]]) -> list[dict[str, str]]:
+    """Keep previously backfilled non-blank cells when rolling public feeds drop older dates."""
+    from ai_demand.history import read_rows
+
+    if not path.exists():
+        return rows
+    try:
+        existing = {row["date_kst"]: row for row in read_rows(path)}
+    except Exception:
+        return rows
+    merged = []
+    for row in rows:
+        prior = existing.get(row["date_kst"])
+        if prior is not None:
+            row = dict(row)
+            for column in _PRESERVED_COLUMNS:
+                if not row.get(column) and prior.get(column):
+                    row[column] = prior[column]
+        merged.append(row)
+    return merged
 
 
 def _parse_date(text: str) -> date:
